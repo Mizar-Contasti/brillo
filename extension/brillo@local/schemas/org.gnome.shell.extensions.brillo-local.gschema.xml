@@ -14,6 +14,10 @@
       <default>true</default>
       <summary>Mostrar el control «Todas las pantallas»</summary>
     </key>
+    <key name="show-contrast" type="b">
+      <default>true</default>
+      <summary>Mostrar el control de contraste de cada monitor</summary>
+    </key>
     <key name="show-osd" type="b">
       <default>true</default>
       <summary>Mostrar el aviso en pantalla al usar la rueda o los atajos</summary>
@@ -31,8 +35,12 @@
       <summary>Ajustar el brillo según la hora</summary>
     </key>
     <key name="schedule" type="s">
-      <default>'[{"time":"07:00","level":80},{"time":"19:00","level":50},{"time":"22:00","level":30}]'</default>
-      <summary>Horario (JSON: [{time:"HH:MM", level:0-100}])</summary>
+      <default>'[{"time":"amanecer","offset":0,"level":80,"filter":0},{"time":"atardecer","offset":0,"level":55,"filter":40},{"time":"22:30","level":35,"filter":70}]'</default>
+      <summary>Horas y niveles del horario (JSON). time: HH:MM, amanecer o atardecer; offset: minutos</summary>
+    </key>
+    <key name="schedule-filter" type="b">
+      <default>false</default>
+      <summary>El horario también ajusta el filtro de luz azul</summary>
     </key>
     <key name="schedule-transition" type="i">
       <range min="0" max="60"/>
@@ -54,6 +62,56 @@
     <key name="brightness-down-monitor" type="as">
       <default><![CDATA[['<Shift><Super><Alt>Page_Down']]]></default>
       <summary>Bajar el brillo de la pantalla donde está el puntero</summary>
+    </key>
+    <key name="profiles" type="s">
+      <default>'[{"name":"Día","level":80,"contrast":null,"filter":0},{"name":"Noche","level":30,"contrast":null,"filter":70},{"name":"Lectura","level":50,"contrast":null,"filter":40},{"name":"Película","level":75,"contrast":null,"filter":0}]'</default>
+      <summary>Perfiles de un clic (JSON)</summary>
+    </key>
+    <key name="active-profile" type="s">
+      <default>''</default>
+      <summary>Último perfil elegido</summary>
+    </key>
+    <key name="idle-dim" type="b">
+      <default>false</default>
+      <summary>Bajar el brillo al no usar el equipo</summary>
+    </key>
+    <key name="idle-dim-minutes" type="i">
+      <range min="1" max="120"/>
+      <default>5</default>
+      <summary>Minutos sin usar el equipo antes de bajar el brillo</summary>
+    </key>
+    <key name="idle-dim-level" type="i">
+      <range min="0" max="100"/>
+      <default>10</default>
+      <summary>Brillo mientras no se usa el equipo</summary>
+    </key>
+    <key name="contrast-up-all" type="as">
+      <default><![CDATA[['<Control><Super><Alt>Page_Up']]]></default>
+      <summary>Subir el contraste</summary>
+    </key>
+    <key name="contrast-down-all" type="as">
+      <default><![CDATA[['<Control><Super><Alt>Page_Down']]]></default>
+      <summary>Bajar el contraste</summary>
+    </key>
+    <key name="filter-toggle" type="as">
+      <default><![CDATA[['<Super><Alt>n']]]></default>
+      <summary>Encender o apagar el filtro de luz azul</summary>
+    </key>
+    <key name="filter-up" type="as">
+      <default><![CDATA[['<Super><Alt>Home']]]></default>
+      <summary>Más filtro de luz azul</summary>
+    </key>
+    <key name="filter-down" type="as">
+      <default><![CDATA[['<Super><Alt>End']]]></default>
+      <summary>Menos filtro de luz azul</summary>
+    </key>
+    <key name="screens-off" type="as">
+      <default><![CDATA[['<Super><Alt>o']]]></default>
+      <summary>Apagar las pantallas</summary>
+    </key>
+    <key name="next-profile" type="as">
+      <default><![CDATA[['<Super><Alt>p']]]></default>
+      <summary>Pasar al siguiente perfil</summary>
     </key>
   </schema>
 </schemalist>

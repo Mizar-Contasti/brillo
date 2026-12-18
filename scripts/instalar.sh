@@ -15,8 +15,15 @@ glib-compile-schemas "$DEST/schemas"
 # La aplicación «Brillo» (aparece al buscarla en Actividades / Mostrar aplicaciones).
 mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor/scalable/apps"
 cp "$ROOT/icons/local.Brillo.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/"
+mkdir -p "$HOME/.local/share/icons/hicolor/symbolic/apps"
+cp "$ROOT/icons/local.Brillo-symbolic.svg" "$HOME/.local/share/icons/hicolor/symbolic/apps/"
 sed "s|@APP@|$DEST/app.js|" "$ROOT/data/local.Brillo.desktop.in" > "$HOME/.local/share/applications/local.Brillo.desktop"
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
+
+# Orden «brillo» para la terminal
+mkdir -p "$HOME/.local/bin"
+printf '#!/bin/sh\nexec gjs -m "%s/cli.js" "$@"\n' "$DEST" > "$HOME/.local/bin/brillo"
+chmod +x "$HOME/.local/bin/brillo"
 gtk-update-icon-cache -q -t "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
 
 # Activarla (si GNOME Shell aún no la conoce, se añade a la lista y carga al volver a entrar).

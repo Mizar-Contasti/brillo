@@ -1,4 +1,12 @@
 // Cálculos del brillo por horario. Sin dependencias de GNOME Shell.
+//
+// Cada entrada: {time, level, filter, offset}
+//   time: "07:30", "amanecer" o "atardecer"
+//   offset: minutos antes (-) o después (+) del amanecer/atardecer (solo para esos dos)
+
+export const SUNRISE = 'amanecer';
+export const SUNSET = 'atardecer';
+export const DEFAULT_SUN = {sunrise: 7, sunset: 19}; // horas, si GNOME no sabe dónde estás
 
 // "07:30" → 450
 export function toMinutes(hhmm) {
@@ -12,12 +20,37 @@ export function toMinutes(hhmm) {
 }
 
 export function fromMinutes(total) {
-    const h = Math.floor(total / 60) % 24, m = total % 60;
+    total = ((Math.round(total) % 1440) + 1440) % 1440;
+    const h = Math.floor(total / 60), m = total % 60;
     return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-// Entradas válidas ordenadas por hora: [{time:'07:00', level:80, min:420}, ...]
-export function parse(json) {
+function clampPct(v, fallback = 0) {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : fallback;
+}
+
+// Minutos del día en que toca una entrada.
+export function resolve(time, offset = 0, sun = DEFAULT_SUN) {
+    if (time === SUNRISE || time === SUNSET) {
+        const h = time === SUNRISE ? sun.sunrise : sun.sunset;
+        return ((Math.round(h * 60 + (Number(offset) || 0)) % 1440) + 1440) % 1440;
+    }
+    return toMinutes(time);
+}
+
+// Texto para mostrar: «07:00», «al amanecer (07:12)», «30 min antes del atardecer (17:34)».
+export function label(e) {
+    if (e.time !== SUNRISE && e.time !== SUNSET)
+        return e.time;
+    const what = e.time === SUNRISE ? 'amanecer' : 'atardecer';
+    const off = Number(e.offset) || 0;
+    const base = off === 0 ? `al ${what}` : `${Math.abs(off)} min ${off < 0 ? 'antes' : 'después'} del ${what}`;
+    return `${base} (${fromMinutes(e.min)})`;
+}
+
+// Entradas válidas ordenadas por hora: [{time, offset, level, filter, min}, ...]
+export function parse(json, sun = DEFAULT_SUN) {
     let list;
     try {
         list = JSON.parse(json);
@@ -27,7 +60,13 @@ export function parse(json) {
     if (!Array.isArray(list))
         return [];
     return list
-        .map(e => ({time: e.time, level: Math.max(0, Math.min(100, Math.round(Number(e.level)))), min: toMinutes(e.time)}))
+        .map(e => ({
+            time: e.time,
+            offset: Number(e.offset) || 0,
+            level: clampPct(e.level, NaN),
+            filter: clampPct(e.filter, 0),
+            min: resolve(e.time, e.offset, sun),
+        }))
         .filter(e => e.min !== null && Number.isFinite(e.level))
         .sort((a, b) => a.min - b.min);
 }

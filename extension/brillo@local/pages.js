@@ -7,13 +7,40 @@ import Gtk from 'gi://Gtk';
 
 import * as Ddc from './ddc.js';
 import * as Schedule from './schedule.js';
+import * as Profiles from './profiles.js';
+import * as System from './system.js';
 
 const SHORTCUTS = [
     ['brightness-up-all', 'Subir todas las pantallas'],
     ['brightness-down-all', 'Bajar todas las pantallas'],
     ['brightness-up-monitor', 'Subir la pantalla del puntero'],
     ['brightness-down-monitor', 'Bajar la pantalla del puntero'],
+    ['contrast-up-all', 'Subir el contraste'],
+    ['contrast-down-all', 'Bajar el contraste'],
+    ['filter-toggle', 'Encender o apagar el filtro de luz azul'],
+    ['filter-up', 'Más filtro de luz azul'],
+    ['filter-down', 'Menos filtro de luz azul'],
+    ['next-profile', 'Pasar al siguiente perfil'],
+    ['screens-off', 'Apagar las pantallas'],
 ];
+
+// «Al no usar el equipo»: la usan Ajustes y la pestaña Avanzado de la app.
+export function idleGroup(settings) {
+    const g = new Adw.PreferencesGroup({title: 'Al no usar el equipo',
+        description: 'Baja el brillo de las pantallas cuando no tocas el ratón ni el teclado, y lo devuelve al volver. No lo hace con un vídeo a pantalla completa ni si una aplicación pide que no se apague la pantalla.'});
+    const on = new Adw.SwitchRow({title: 'Bajar el brillo'});
+    settings.bind('idle-dim', on, 'active', Gio.SettingsBindFlags.DEFAULT);
+    g.add(on);
+    const mins = new Adw.SpinRow({title: 'Después de (minutos)', adjustment: new Gtk.Adjustment({lower: 1, upper: 120, step_increment: 1})});
+    settings.bind('idle-dim-minutes', mins, 'value', Gio.SettingsBindFlags.DEFAULT);
+    settings.bind('idle-dim', mins, 'sensitive', Gio.SettingsBindFlags.GET);
+    g.add(mins);
+    const lvl = new Adw.SpinRow({title: 'Hasta el (%)', adjustment: new Gtk.Adjustment({lower: 0, upper: 100, step_increment: 5})});
+    settings.bind('idle-dim-level', lvl, 'value', Gio.SettingsBindFlags.DEFAULT);
+    settings.bind('idle-dim', lvl, 'sensitive', Gio.SettingsBindFlags.GET);
+    g.add(lvl);
+    return g;
+}
 
 function readJson(settings, key, fallback) {
     try {
@@ -30,15 +57,16 @@ export class BrilloPages {
         target.add(this._generalPage(settings));
         target.add(this._monitorsPage(settings));
         target.add(this._schedulePage(settings));
+        target.add(this._profilesPage(settings));
         target.add(this._shortcutsPage(settings, parent ?? target));
     }
 
     // ── General ──
     _generalPage(settings) {
-        const page = new Adw.PreferencesPage({title: 'General', icon_name: 'display-brightness-symbolic'});
+        const page = new Adw.PreferencesPage({name: 'general', title: 'General', icon_name: 'display-brightness-symbolic'});
         const group = new Adw.PreferencesGroup({
-            title: 'Panel',
-            description: 'Pulsa el icono del sol en la barra superior para abrir los controles. Gira la rueda del ratón sobre él para cambiar el brillo de todas las pantallas.',
+            title: 'Controles',
+            description: 'El icono del sol de la barra superior abre los mismos controles. Gira la rueda del ratón sobre él para cambiar el brillo de todas las pantallas.',
         });
         page.add(group);
 
@@ -52,6 +80,11 @@ export class BrilloPages {
         settings.bind('show-all-slider', all, 'active', Gio.SettingsBindFlags.DEFAULT);
         group.add(all);
 
+        const contrast = new Adw.SwitchRow({title: 'Control de contraste',
+            subtitle: 'Muestra también el contraste de cada monitor (si el monitor lo admite)'});
+        settings.bind('show-contrast', contrast, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(contrast);
+
         const osd = new Adw.SwitchRow({title: 'Aviso en pantalla',
             subtitle: 'Muestra el nivel al usar la rueda o un atajo'});
         settings.bind('show-osd', osd, 'active', Gio.SettingsBindFlags.DEFAULT);
@@ -61,12 +94,13 @@ export class BrilloPages {
             adjustment: new Gtk.Adjustment({lower: 1, upper: 25, step_increment: 1})});
         settings.bind('step', step, 'value', Gio.SettingsBindFlags.DEFAULT);
         group.add(step);
+        page.add(idleGroup(settings));
         return page;
     }
 
     // ── Monitores ──
     _monitorsPage(settings) {
-        const page = new Adw.PreferencesPage({title: 'Monitores', icon_name: 'video-display-symbolic'});
+        const page = new Adw.PreferencesPage({name: 'monitores', title: 'Monitores', icon_name: 'video-display-symbolic'});
         const group = new Adw.PreferencesGroup({
             title: 'Monitores',
             description: 'Cambia el nombre, oculta un monitor o ajusta su rango. El mínimo y el máximo sirven para igualar monitores que brillan distinto: el 0 % y el 100 % del control equivalen a esos valores reales.',
@@ -147,10 +181,10 @@ export class BrilloPages {
 
     // ── Horario ──
     _schedulePage(settings) {
-        const page = new Adw.PreferencesPage({title: 'Horario', icon_name: 'alarm-symbolic'});
+        const page = new Adw.PreferencesPage({name: 'horario', title: 'Horario', icon_name: 'alarm-symbolic'});
         const group = new Adw.PreferencesGroup({
-            title: 'Brillo según la hora',
-            description: 'A cada hora de la lista, todas las pantallas pasan poco a poco al nivel indicado. Puedes seguir moviendo el brillo a mano: el horario vuelve a mandar en el siguiente cambio.',
+            title: 'Brillo y filtro según la hora',
+            description: 'A cada hora de la lista, el brillo de todas las pantallas (y, si quieres, el filtro de luz azul) cambia poco a poco hasta el nivel indicado. Una hora puede ser fija o ir con el amanecer o el atardecer de tu zona, que cambian solos a lo largo del año. Puedes seguir moviendo el brillo a mano: el horario vuelve a mandar en el siguiente cambio.',
         });
         page.add(group);
 
@@ -163,41 +197,79 @@ export class BrilloPages {
         settings.bind('schedule-transition', fade, 'value', Gio.SettingsBindFlags.DEFAULT);
         group.add(fade);
 
+        const withFilter = new Adw.SwitchRow({title: 'Incluir el filtro de luz azul',
+            subtitle: 'Cada hora fija también la intensidad del filtro (0 % = apagado)'});
+        settings.bind('schedule-filter', withFilter, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(withFilter);
+
         const list = new Adw.PreferencesGroup({title: 'Horas'});
         const add = new Gtk.Button({icon_name: 'list-add-symbolic', valign: Gtk.Align.CENTER,
             tooltip_text: 'Añadir una hora', css_classes: ['flat']});
         list.set_header_suffix(add);
         page.add(list);
 
-        let entries = Schedule.parse(settings.get_string('schedule')).map(e => ({time: e.time, level: e.level}));
+        let sun = Schedule.DEFAULT_SUN;
+        System.getSun().then(s => {
+            sun = s;
+            list.description = s.known
+                ? `Hoy en tu zona: amanecer ${Schedule.fromMinutes(s.sunrise * 60)}, atardecer ${Schedule.fromMinutes(s.sunset * 60)}.`
+                : 'GNOME no sabe tu ubicación: se usa amanecer 07:00 y atardecer 19:00. Activa «Servicios de ubicación» en Ajustes → Privacidad para usar las horas reales.';
+            fill();
+        });
+
+        const KINDS = ['fixed', Schedule.SUNRISE, Schedule.SUNSET];
+        let entries = Schedule.parse(settings.get_string('schedule'))
+            .map(e => ({time: e.time, offset: e.offset, level: e.level, filter: e.filter ?? 0}));
         const rows = [];
         const store = () => {
-            const clean = entries.map(e => ({time: e.time, level: e.level}));
+            const clean = entries.map(e => {
+                const o = {time: e.time, level: e.level, filter: e.filter};
+                if (!e.time.includes(':'))
+                    o.offset = e.offset ?? 0;
+                return o;
+            });
             settings.set_string('schedule', JSON.stringify(clean));
         };
+        const spin = (lower, upper, step, value, chars = 2, extra = {}) => new Gtk.SpinButton({
+            adjustment: new Gtk.Adjustment({lower, upper, step_increment: step, value}),
+            valign: Gtk.Align.CENTER, numeric: true, width_chars: chars, ...extra});
         const fill = () => {
             rows.forEach(r => list.remove(r));
             rows.length = 0;
-            entries.sort((a, b) => Schedule.toMinutes(a.time) - Schedule.toMinutes(b.time));
+            entries.sort((a, b) => Schedule.resolve(a.time, a.offset, sun) - Schedule.resolve(b.time, b.offset, sun));
             entries.forEach(e => {
-                const row = new Adw.ActionRow({title: 'A las'});
-                const [h, m] = e.time.split(':').map(Number);
-                const hour = new Gtk.SpinButton({adjustment: new Gtk.Adjustment({lower: 0, upper: 23, step_increment: 1, value: h}),
-                    valign: Gtk.Align.CENTER, wrap: true, numeric: true, width_chars: 2});
-                const min = new Gtk.SpinButton({adjustment: new Gtk.Adjustment({lower: 0, upper: 59, step_increment: 5, value: m}),
-                    valign: Gtk.Align.CENTER, wrap: true, numeric: true, width_chars: 2});
+                const row = new Adw.ActionRow();
+                const kind = new Gtk.DropDown({model: Gtk.StringList.new(['A las', 'Amanecer', 'Atardecer']),
+                    valign: Gtk.Align.CENTER, selected: Math.max(0, KINDS.indexOf(e.time.includes(':') ? 'fixed' : e.time))});
+                row.add_prefix(kind);
+                const fixedMin = Schedule.toMinutes(e.time) ?? 7 * 60;
+                const hour = spin(0, 23, 1, Math.floor(fixedMin / 60), 2, {wrap: true});
+                const min = spin(0, 59, 5, fixedMin % 60, 2, {wrap: true});
                 for (const sb of [hour, min])
                     sb.connect('output', () => (sb.text = String(sb.value).padStart(2, '0'), true));
-                const level = new Gtk.SpinButton({adjustment: new Gtk.Adjustment({lower: 0, upper: 100, step_increment: 5, value: e.level}),
-                    valign: Gtk.Align.CENTER, numeric: true, width_chars: 3});
+                const colon = new Gtk.Label({label: ':'});
+                const offset = spin(-180, 180, 15, e.offset ?? 0, 4, {tooltip_text: 'Minutos antes (−) o después (+)'});
+                const offLabel = new Gtk.Label({label: 'min', css_classes: ['dim-label']});
+                const level = spin(0, 100, 5, e.level, 3, {tooltip_text: 'Brillo (%)'});
+                const filter = spin(0, 100, 10, e.filter, 3, {tooltip_text: 'Filtro de luz azul (0 = apagado)'});
+                settings.bind('schedule-filter', filter, 'visible', Gio.SettingsBindFlags.GET);
+                const showKind = () => {
+                    const fixed = kind.selected === 0;
+                    hour.visible = min.visible = colon.visible = fixed;
+                    offset.visible = offLabel.visible = !fixed;
+                    row.subtitle = fixed ? '' : Schedule.label({...e, min: Schedule.resolve(e.time, e.offset, sun)});
+                };
                 const update = () => {
-                    e.time = Schedule.fromMinutes(hour.value * 60 + min.value);
+                    e.time = kind.selected === 0 ? Schedule.fromMinutes(hour.value * 60 + min.value) : KINDS[kind.selected];
+                    e.offset = offset.value;
                     e.level = level.value;
+                    e.filter = filter.value;
+                    showKind();
                     store();
                 };
-                hour.connect('value-changed', update);
-                min.connect('value-changed', update);
-                level.connect('value-changed', update);
+                for (const w of [hour, min, offset, level, filter])
+                    w.connect('value-changed', update);
+                kind.connect('notify::selected', update);
                 const del = new Gtk.Button({icon_name: 'user-trash-symbolic', valign: Gtk.Align.CENTER,
                     tooltip_text: 'Quitar', css_classes: ['flat']});
                 del.connect('clicked', () => {
@@ -205,13 +277,16 @@ export class BrilloPages {
                     store();
                     fill();
                 });
-                row.add_suffix(hour);
-                row.add_suffix(new Gtk.Label({label: ':'}));
-                row.add_suffix(min);
-                row.add_suffix(new Gtk.Label({label: 'brillo', margin_start: 12}));
+                for (const w of [hour, colon, min, offset, offLabel])
+                    row.add_suffix(w);
+                row.add_suffix(new Gtk.Image({icon_name: 'display-brightness-symbolic', margin_start: 10, tooltip_text: 'Brillo'}));
                 row.add_suffix(level);
-                row.add_suffix(new Gtk.Label({label: '%'}));
+                const filterIcon = new Gtk.Image({icon_name: 'night-light-symbolic', margin_start: 10, tooltip_text: 'Filtro de luz azul'});
+                settings.bind('schedule-filter', filterIcon, 'visible', Gio.SettingsBindFlags.GET);
+                row.add_suffix(filterIcon);
+                row.add_suffix(filter);
                 row.add_suffix(del);
+                showKind();
                 list.add(row);
                 rows.push(row);
             });
@@ -222,8 +297,9 @@ export class BrilloPages {
             }
         };
         add.connect('clicked', () => {
-            const last = entries.length ? Schedule.toMinutes(entries[entries.length - 1].time) : 7 * 60;
-            entries.push({time: Schedule.fromMinutes((last + 60) % (24 * 60)), level: 50});
+            const fixed = entries.filter(e => e.time.includes(':'));
+            const last = fixed.length ? Schedule.toMinutes(fixed[fixed.length - 1].time) : 7 * 60;
+            entries.push({time: Schedule.fromMinutes(last + 60), offset: 0, level: 50, filter: 0});
             store();
             fill();
         });
@@ -231,9 +307,106 @@ export class BrilloPages {
         return page;
     }
 
+    // ── Perfiles ──
+    _profilesPage(settings) {
+        const page = new Adw.PreferencesPage({name: 'perfiles', title: 'Perfiles', icon_name: 'view-grid-symbolic'});
+        const group = new Adw.PreferencesGroup({
+            title: 'Perfiles',
+            description: 'Un perfil cambia de un clic el brillo, el contraste y el filtro de luz azul. Aparecen en la aplicación y en el sol de la barra superior. «Sin cambiar» deja ese ajuste como esté.',
+        });
+        const add = new Gtk.Button({icon_name: 'list-add-symbolic', valign: Gtk.Align.CENTER,
+            tooltip_text: 'Añadir un perfil', css_classes: ['flat']});
+        group.set_header_suffix(add);
+        page.add(group);
+        let list = Profiles.parse(settings.get_string('profiles'));
+        const store = () => settings.set_string('profiles', JSON.stringify(list));
+        const rows = [];
+        // Valor opcional: interruptor + número
+        const optional = (exp, title, key, step, offText) => {
+            const row = new Adw.ActionRow({title});
+            const sw = new Gtk.Switch({valign: Gtk.Align.CENTER, active: exp.p[key] !== null,
+                tooltip_text: `Cambiar el ${title.toLowerCase()}`});
+            const sb = new Gtk.SpinButton({adjustment: new Gtk.Adjustment({lower: 0, upper: 100, step_increment: step,
+                value: exp.p[key] ?? 50}), valign: Gtk.Align.CENTER, numeric: true, width_chars: 3, sensitive: sw.active});
+            const sync = () => {
+                sb.sensitive = sw.active;
+                row.subtitle = !sw.active ? 'Sin cambiar' : (offText && sb.value === 0 ? offText : '');
+            };
+            sw.connect('notify::active', () => {
+                exp.p[key] = sw.active ? sb.value : null;
+                sync();
+                store();
+            });
+            sb.connect('value-changed', () => {
+                exp.p[key] = sb.value;
+                sync();
+                store();
+                exp.subtitle = Profiles.describe(exp.p);
+            });
+            sync();
+            row.add_suffix(sb);
+            row.add_suffix(new Gtk.Label({label: '%'}));
+            row.add_suffix(sw);
+            exp.add_row(row);
+        };
+        const fill = () => {
+            rows.forEach(r => group.remove(r));
+            rows.length = 0;
+            for (const p of list) {
+                const exp = new Adw.ExpanderRow({title: GLib.markup_escape_text(p.name, -1), subtitle: Profiles.describe(p)});
+                exp.p = p;
+                const name = new Adw.EntryRow({title: 'Nombre', text: p.name});
+                name.connect('changed', () => {
+                    if (name.text.trim()) {
+                        p.name = name.text.trim();
+                        exp.title = GLib.markup_escape_text(p.name, -1);
+                        store();
+                    }
+                });
+                exp.add_row(name);
+                optional(exp, 'Brillo', 'level', 5);
+                optional(exp, 'Contraste', 'contrast', 5);
+                optional(exp, 'Filtro de luz azul', 'filter', 10, 'Apagado');
+                const del = new Adw.ButtonRow({title: 'Quitar este perfil', css_classes: ['destructive-action']});
+                del.connect('activated', () => {
+                    list = list.filter(x => x !== p);
+                    store();
+                    fill();
+                });
+                exp.add_row(del);
+                group.add(exp);
+                rows.push(exp);
+            }
+            if (!list.length) {
+                const r = new Adw.ActionRow({title: 'No hay perfiles. Pulsa + para añadir uno.'});
+                group.add(r);
+                rows.push(r);
+            }
+        };
+        add.connect('clicked', () => {
+            let n = list.length + 1;
+            while (list.some(p => p.name === `Perfil ${n}`))
+                n++;
+            list.push({name: `Perfil ${n}`, level: 50, contrast: null, filter: null});
+            store();
+            fill();
+        });
+        const reset = new Adw.ButtonRow({title: 'Volver a los perfiles de fábrica'});
+        reset.connect('activated', () => {
+            settings.reset('profiles');
+            list = Profiles.parse(settings.get_string('profiles'));
+            fill();
+        });
+        const g2 = new Adw.PreferencesGroup();
+        g2.add(reset);
+        page.add(g2);
+        fill();
+        return page;
+    }
+
     // ── Atajos ──
     _shortcutsPage(settings, window) {
-        const page = new Adw.PreferencesPage({title: 'Atajos', icon_name: 'input-keyboard-symbolic'});
+        const page = new Adw.PreferencesPage({name: 'atajos', title: 'Atajos', icon_name: 'input-keyboard-symbolic'});
         const group = new Adw.PreferencesGroup({
             title: 'Atajos de teclado',
             description: 'Pulsa un atajo para cambiarlo. En la ventana que se abre, Retroceso lo borra y Esc cancela. «La pantalla del puntero» es aquella donde está el ratón.',

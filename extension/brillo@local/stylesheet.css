@@ -12,5 +12,14 @@
 .brillo-row-title { font-weight: 500; }
 .brillo-row-value { font-feature-settings: "tnum"; min-width: 3.5em; text-align: right; }
 .brillo-all .brillo-row-title { font-weight: bold; }
+.brillo-row-compact { padding-top: 0; }
+.brillo-row-compact .brillo-row-top { padding-bottom: 2px; }
+.brillo-row-compact .brillo-row-title { font-weight: normal; font-size: 0.9em; }
+.brillo-row-compact .brillo-row-icon { icon-size: 14px; }
 
 .brillo-footer { font-size: 0.9em; padding-top: 4px; }
+
+.brillo-profiles { padding: 4px 12px 8px 12px; }
+.brillo-chips { spacing: 6px; }
+.brillo-chip { padding: 5px 8px; border-radius: 99px; font-size: 0.9em; min-width: 0; }
+.brillo-chip:checked { background-color: -st-accent-color; color: -st-accent-fg-color; }

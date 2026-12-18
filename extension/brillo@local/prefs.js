@@ -4,7 +4,7 @@ import {BrilloPages} from './pages.js';
 
 export default class BrilloPrefs extends ExtensionPreferences {
     fillPreferencesWindow(window) {
-        window.set_default_size(620, 720);
+        window.set_default_size(720, 720);
         new BrilloPages().fill(window, this.getSettings(), window);
     }
 }

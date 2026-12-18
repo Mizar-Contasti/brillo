@@ -32,6 +32,19 @@ async function main() {
         await d.set(orig);
         await sleep(300);
         check(Math.abs((await d.read()) - orig) <= 1, `${d.name}: devuelto a ${orig} %`);
+        // Contraste
+        const oc = d.contrast;
+        check(oc !== null, `${d.name}: contraste actual ${oc} %`);
+        if (oc === null)
+            continue;
+        const tc = oc > 50 ? oc - 20 : oc + 20;
+        d.set(orig);
+        await d.setContrast(tc);
+        await d.read();
+        check(Math.abs(d.contrast - tc) <= 1 && Math.abs(d.hw - orig) <= 1, `${d.name}: contraste a ${tc} % → ${d.contrast} % (brillo sigue en ${d.hw} %)`);
+        await d.setContrast(oc);
+        await d.read();
+        check(Math.abs(d.contrast - oc) <= 1, `${d.name}: contraste devuelto a ${oc} %`);
     }
 }
 

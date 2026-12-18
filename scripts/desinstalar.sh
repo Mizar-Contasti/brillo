@@ -12,5 +12,5 @@ if uuid in cur:
     subprocess.check_call(['gsettings', 'set', 'org.gnome.shell', 'enabled-extensions', str(cur)])
 PY
 rm -rf "$HOME/.local/share/gnome-shell/extensions/$UUID"
-rm -f "$HOME/.local/share/applications/local.Brillo.desktop" "$HOME/.local/share/icons/hicolor/scalable/apps/local.Brillo.svg"
+rm -f "$HOME/.local/bin/brillo" "$HOME/.local/share/applications/local.Brillo.desktop" "$HOME/.local/share/icons/hicolor/scalable/apps/local.Brillo.svg"
 echo "Brillo desinstalado. Los ajustes guardados se borran con: dconf reset -f /org/gnome/shell/extensions/brillo-local/"

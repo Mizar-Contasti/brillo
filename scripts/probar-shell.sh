@@ -38,9 +38,9 @@ B
   exec dbus-run-session --config-file="$RUN/bus.conf" -- bash "$ROOT/scripts/probar-shell.sh" "$@"
 fi
 export GIO_USE_VFS=local XDG_DATA_HOME="$BRILLO_RUN/data" XDG_CONFIG_HOME="$BRILLO_RUN/config" GSETTINGS_BACKEND=keyfile
-gnome-shell --headless --wayland --no-x11 --virtual-monitor 1280x800 --wayland-display=brillo-prueba-wl >"$BRILLO_TEST_OUT/shell.log" 2>&1 &
+gnome-shell --headless --wayland --no-x11 --virtual-monitor 1280x1000 --wayland-display=brillo-prueba-wl >"$BRILLO_TEST_OUT/shell.log" 2>&1 &
 PID=$!
-for _ in $(seq 1 120); do [ -f "$BRILLO_TEST_OUT/fin" ] && break; sleep 1; done
+for _ in $(seq 1 240); do [ -f "$BRILLO_TEST_OUT/fin" ] && break; sleep 1; done
 kill $PID 2>/dev/null; wait $PID 2>/dev/null
 cat "$BRILLO_TEST_OUT/resultado.txt" 2>/dev/null || { echo "Sin resultado; mira $BRILLO_TEST_OUT/shell.log"; exit 1; }
 grep -q '^Todo bien' "$BRILLO_TEST_OUT/resultado.txt"
