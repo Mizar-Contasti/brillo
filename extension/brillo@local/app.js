@@ -88,7 +88,7 @@ class Backlight {
 // ───────── Fila con control deslizante ─────────
 const SliderRow = GObject.registerClass(
 class SliderRow extends Adw.PreferencesRow {
-    _init(icon, title, onChange) {
+    _init(icon, title, onChange, settings = null) {
         super._init({activatable: false, title});
         const box = new Gtk.Box({spacing: 12, margin_top: 8, margin_bottom: 8, margin_start: 14, margin_end: 14});
         box.append(new Gtk.Image({icon_name: icon}));
@@ -96,6 +96,21 @@ class SliderRow extends Adw.PreferencesRow {
         this.scale = new Gtk.Scale({orientation: Gtk.Orientation.HORIZONTAL, draw_value: false, hexpand: true,
             adjustment: new Gtk.Adjustment({lower: 0, upper: 100, step_increment: 1, page_increment: 10})});
         box.append(this.scale);
+        // Sin «rueda del ratón» activada, la rueda sobre el control mueve la página, no el brillo.
+        const wheel = new Gtk.EventControllerScroll({flags: Gtk.EventControllerScrollFlags.VERTICAL,
+            propagation_phase: Gtk.PropagationPhase.CAPTURE});
+        wheel.connect('scroll', (_c, _dx, dy) => {
+            const s = settings ?? this.get_root()?.settings;
+            if (s?.get_boolean('scroll-wheel'))
+                return false;
+            const sw = this.get_ancestor(Gtk.ScrolledWindow.$gtype);
+            if (sw) {
+                const adj = sw.vadjustment;
+                adj.value = Math.max(adj.lower, Math.min(adj.upper - adj.page_size, adj.value + dy * 50));
+            }
+            return true;
+        });
+        this.scale.add_controller(wheel);
         this._value = new Gtk.Label({label: '—', css_classes: ['dim-label', 'numeric'], width_chars: 5, xalign: 1});
         box.append(this._value);
         this.set_child(box);
@@ -759,7 +774,7 @@ class BrilloWindow extends Adw.ApplicationWindow {
         }
         this._keysRow.subtitle = `Subir: ${pretty(this.settings.get_strv('brightness-up-all')[0])} · Bajar: ${pretty(this.settings.get_strv('brightness-down-all')[0])}`;
         this._footer.label = this.extensionActive
-            ? 'Al cerrar esta ventana, Brillo sigue en la barra superior: el sol de arriba a la derecha. Gira la rueda del ratón sobre él para cambiar el brillo.'
+            ? 'Al cerrar esta ventana, Brillo sigue en la barra superior: el sol de arriba a la derecha. Al minimizarla, también se esconde ahí.'
             : 'Cuando vuelvas a entrar en la sesión, Brillo también estará en la barra superior (el sol), con la rueda del ratón, los atajos y el horario.';
     }
 
@@ -793,6 +808,11 @@ class BrilloApp extends Adw.Application {
         }).present(this.active_window));
         this.add_action(about);
 
+        // La barra superior la llama al minimizar la ventana: se esconde en el sol en vez de quedarse en el dock.
+        const hide = new Gio.SimpleAction({name: 'esconder'});
+        hide.connect('activate', () => this.get_windows().forEach(w => w.set_visible(false)));
+        this.add_action(hide);
+
         const quit = new Gio.SimpleAction({name: 'quit'});
         quit.connect('activate', () => this.quit());
         this.add_action(quit);
@@ -821,7 +841,7 @@ class BrilloApp extends Adw.Application {
     }
 
     vfunc_activate() {
-        (this.active_window ?? new BrilloWindow(this)).present();
+        (this.active_window ?? this.get_windows()[0] ?? new BrilloWindow(this)).present();
         if (GLib.getenv('BRILLO_PREFS'))
             this.openPreferences(GLib.getenv('BRILLO_PREFS'));
     }

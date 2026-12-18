@@ -22,6 +22,9 @@ import * as System from './system.js';
 const KEYS = ['brightness-up-all', 'brightness-down-all', 'brightness-up-monitor', 'brightness-down-monitor',
     'contrast-up-all', 'contrast-down-all', 'filter-toggle', 'filter-up', 'filter-down', 'screens-off', 'next-profile'];
 const SUN_REFRESH_S = 600;
+
+// ¿La rueda del ratón cambia los controles? (si no, solo con clic o arrastrando)
+let wheelEnabled = () => false;
 const SCHEDULE_TICK_S = 30;
 const FADE_STEP_S = 10;
 
@@ -108,6 +111,7 @@ class SliderRow extends PopupMenu.PopupBaseMenuItem {
 
         this.slider = new Slider(0);
         this.slider.accessible_name = title;
+        this.slider.connect('scroll-event', () => wheelEnabled() ? Clutter.EVENT_PROPAGATE : Clutter.EVENT_STOP);
         box.add_child(this.slider);
 
         this._quiet = false;
@@ -331,6 +335,8 @@ class Indicator extends PanelMenu.Button {
     }
 
     _onScroll(event) {
+        if (!wheelEnabled())
+            return Clutter.EVENT_PROPAGATE;
         const dir = event.get_scroll_direction();
         let steps = 0;
         if (dir === Clutter.ScrollDirection.UP)
@@ -839,6 +845,7 @@ export default class BrilloExtension extends Extension {
 
     enable() {
         this.settings = this.getSettings();
+        wheelEnabled = () => this.settings?.get_boolean('scroll-wheel') ?? false;
         this.ctl = new Controller(this);
         this.indicator = new Indicator(this);
         Main.panel.addToStatusArea(this.uuid, this.indicator);
@@ -874,6 +881,21 @@ export default class BrilloExtension extends Extension {
         for (const key of KEYS)
             Main.wm.addKeybinding(key, this.settings, Meta.KeyBindingFlags.NONE, Shell.ActionMode.ALL, handlers[key]);
 
+        // Al minimizar la ventana de Brillo, se esconde en el sol (no se queda en el dock).
+        global.window_manager.connectObject('minimize', (_wm, actor) => {
+            if (actor.meta_window?.get_wm_class() !== 'local.Brillo')
+                return;
+            Gio.DBus.session.call('local.Brillo', '/local/Brillo', 'org.gtk.Actions', 'Activate',
+                new GLib.Variant('(sava{sv})', ['esconder', [], {}]), null, Gio.DBusCallFlags.NONE, 2000, null,
+                (c, res) => {
+                    try {
+                        c.call_finish(res);
+                    } catch (e) {
+                        console.warn(`Brillo: ${e.message}`);
+                    }
+                });
+        }, this);
+
         global.backend.get_monitor_manager().connectObject('monitors-changed', () => this.ctl.detectSoon(3), this);
         Main.brightnessManager?.connectObject('changed', () => this.ctl.detectSoon(1), this);
 
@@ -902,6 +924,7 @@ export default class BrilloExtension extends Extension {
             Gio.DBus.system.signal_unsubscribe(this._sleepId);
         this._sleepId = 0;
         global.backend.get_monitor_manager().disconnectObject(this);
+        global.window_manager.disconnectObject(this);
         Main.brightnessManager?.disconnectObject(this);
         this.settings.disconnectObject(this);
         this.ctl.destroy();

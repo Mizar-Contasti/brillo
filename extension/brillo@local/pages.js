@@ -24,6 +24,32 @@ const SHORTCUTS = [
     ['screens-off', 'Apagar las pantallas'],
 ];
 
+// «Al iniciar sesión»: crea o quita ~/.config/autostart/local.Brillo.desktop
+const APP_JS = GLib.build_filenamev([GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]), 'app.js']);
+const AUTOSTART = GLib.build_filenamev([GLib.get_user_config_dir(), 'autostart', 'local.Brillo.desktop']);
+
+export function startupGroup() {
+    const g = new Adw.PreferencesGroup({title: 'Al iniciar sesión',
+        description: 'El sol de la barra superior siempre arranca con la sesión. Esto abre además la ventana de Brillo.'});
+    const row = new Adw.SwitchRow({title: 'Abrir Brillo al iniciar sesión',
+        active: GLib.file_test(AUTOSTART, GLib.FileTest.EXISTS)});
+    row.connect('notify::active', () => {
+        try {
+            if (row.active) {
+                GLib.mkdir_with_parents(GLib.path_get_dirname(AUTOSTART), 0o755);
+                GLib.file_set_contents(AUTOSTART, ['[Desktop Entry]', 'Type=Application', 'Name=Brillo',
+                    `Exec=gjs -m ${APP_JS}`, 'Icon=local.Brillo', 'X-GNOME-Autostart-enabled=true', ''].join('\n'));
+            } else {
+                GLib.unlink(AUTOSTART);
+            }
+        } catch (e) {
+            console.warn(`Brillo: ${e.message}`);
+        }
+    });
+    g.add(row);
+    return g;
+}
+
 // «Al no usar el equipo»: la usan Ajustes y la pestaña Avanzado de la app.
 export function idleGroup(settings) {
     const g = new Adw.PreferencesGroup({title: 'Al no usar el equipo',
@@ -66,7 +92,7 @@ export class BrilloPages {
         const page = new Adw.PreferencesPage({name: 'general', title: 'General', icon_name: 'display-brightness-symbolic'});
         const group = new Adw.PreferencesGroup({
             title: 'Controles',
-            description: 'El icono del sol de la barra superior abre los mismos controles. Gira la rueda del ratón sobre él para cambiar el brillo de todas las pantallas.',
+            description: 'El icono del sol de la barra superior abre los mismos controles.',
         });
         page.add(group);
 
@@ -74,6 +100,11 @@ export class BrilloPages {
             subtitle: 'Al mover el control de una pantalla, las demás se ponen igual (botón de cadena del panel)'});
         settings.bind('link-levels', link, 'active', Gio.SettingsBindFlags.DEFAULT);
         group.add(link);
+
+        const wheel = new Adw.SwitchRow({title: 'Cambiar con la rueda del ratón',
+            subtitle: 'Girar la rueda sobre el sol o sobre un control cambia el brillo sin hacer clic. Apagado: la rueda solo mueve la página y el brillo se cambia con clic o arrastrando'});
+        settings.bind('scroll-wheel', wheel, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(wheel);
 
         const all = new Adw.SwitchRow({title: 'Control «Todas las pantallas»',
             subtitle: 'Se muestra cuando hay más de una pantalla'});
@@ -94,6 +125,7 @@ export class BrilloPages {
             adjustment: new Gtk.Adjustment({lower: 1, upper: 25, step_increment: 1})});
         settings.bind('step', step, 'value', Gio.SettingsBindFlags.DEFAULT);
         group.add(step);
+        page.add(startupGroup());
         page.add(idleGroup(settings));
         return page;
     }

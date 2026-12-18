@@ -18,7 +18,8 @@ Lo que hace:
 - **Filtro de luz azul**: encenderlo, elegir cuándo (siempre, del atardecer al amanecer u horario propio) y su **intensidad** en %. Usa la Luz nocturna de GNOME, que tiñe todas las pantallas a la vez.
 - **Contraste** de cada monitor y de todos a la vez (si el monitor lo admite por DDC/CI). Se puede ocultar en Ajustes.
 - **Botón de cadena**: con él activado, al mover el control de una pantalla las demás se ponen igual.
-- **Rueda del ratón** sobre el icono: sube o baja todas las pantallas (5 % por giro) y muestra el aviso de brillo de GNOME.
+- **Rueda del ratón** (opcional, en Ajustes → General): girarla sobre el sol o sobre un control cambia el brillo sin hacer clic. Viene apagada: así la rueda solo mueve la página y no cambias el brillo sin querer.
+- **Al minimizar** la ventana, se esconde en el sol de la barra superior en vez de quedarse en el dock. **Abrir al iniciar sesión**: opción en Ajustes → General.
 - **Atajos de teclado** (se pueden cambiar en Ajustes):
 
   | Atajo | Qué hace |

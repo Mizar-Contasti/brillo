@@ -71,6 +71,10 @@
       <default>''</default>
       <summary>Último perfil elegido</summary>
     </key>
+    <key name="scroll-wheel" type="b">
+      <default>false</default>
+      <summary>Cambiar el brillo con la rueda del ratón sin hacer clic</summary>
+    </key>
     <key name="idle-dim" type="b">
       <default>false</default>
       <summary>Bajar el brillo al no usar el equipo</summary>

@@ -102,6 +102,17 @@ async function run(brillo) {
     brillo.stateObj.settings.set_boolean('link-levels', false);
     ind.menu.close(false);
 
+    // Rueda apagada (por defecto): ni el sol ni los controles cambian sin hacer clic
+    {
+        const before = await real();
+        const fakeEv = {get_scroll_direction: () => Clutter.ScrollDirection.UP};
+        ind._onScroll(fakeEv);
+        await sleep(1200);
+        const after = await real();
+        log(after.join() === before.join(), `rueda apagada: el sol no cambia nada (${before.join(', ')} → ${after.join(', ')})`);
+        brillo.stateObj.settings.set_boolean('scroll-wheel', true);
+    }
+
     // Rueda sobre el icono
     const fake = dir => ({get_scroll_direction: () => dir, get_scroll_delta: () => [0, 0]});
     ind._onScroll(fake(Clutter.ScrollDirection.DOWN));
@@ -279,6 +290,16 @@ async function run(brillo) {
     await sleep(1500);
     await shot('5-app');
     log(appOk, 'la aplicación se abre');
+    {
+        const mw = global.get_window_actors().find(a => a.meta_window.get_wm_class() === 'local.Brillo')?.meta_window;
+        mw?.minimize();
+        const gone = await waitFor(() => !global.get_window_actors().some(a => a.meta_window.get_wm_class() === 'local.Brillo'), 8000);
+        const app = Shell.AppSystem.get_default().lookup_app('local.Brillo.desktop');
+        log(gone, `al minimizar se esconde (no queda en el dock); ventanas: ${global.get_window_actors().map(a => a.meta_window.get_wm_class()).join(', ')}`);
+        Gio.Subprocess.new(['gjs', '-m', `${brillo.path}/app.js`], Gio.SubprocessFlags.NONE);
+        const back = await waitFor(() => global.get_window_actors().some(a => a.meta_window.get_wm_class() === 'local.Brillo' && a.visible), 15000);
+        log(back, 'al abrirla otra vez vuelve la misma ventana');
+    }
     appProc.force_exit();
     await sleep(800);
     const launcher = new Gio.SubprocessLauncher({flags: Gio.SubprocessFlags.NONE});
