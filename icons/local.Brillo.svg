@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="pantalla" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c3f78"/>
+      <stop offset="1" stop-color="#e8823a"/>
+    </linearGradient>
+    <linearGradient id="marco" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5e5c64"/>
+      <stop offset="1" stop-color="#3d3846"/>
+    </linearGradient>
+    <radialGradient id="sol" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff6c4"/>
+      <stop offset="1" stop-color="#f6c343"/>
+    </radialGradient>
+  </defs>
+  <!-- pie -->
+  <path d="M52 96h24l4 14H48z" fill="#77767b"/>
+  <rect x="38" y="108" width="52" height="8" rx="4" fill="#9a9996"/>
+  <!-- monitor -->
+  <rect x="10" y="18" width="108" height="80" rx="10" fill="url(#marco)"/>
+  <rect x="17" y="25" width="94" height="66" rx="5" fill="url(#pantalla)"/>
+  <!-- sol -->
+  <g transform="translate(64 60)">
+    <g stroke="#ffd65c" stroke-width="5" stroke-linecap="round">
+      <line x1="0" y1="-27" x2="0" y2="-20"/>
+      <line x1="0" y1="27" x2="0" y2="20"/>
+      <line x1="-27" y1="0" x2="-20" y2="0"/>
+      <line x1="27" y1="0" x2="20" y2="0"/>
+      <line x1="-19" y1="-19" x2="-14" y2="-14"/>
+      <line x1="19" y1="19" x2="14" y2="14"/>
+      <line x1="-19" y1="19" x2="-14" y2="14"/>
+      <line x1="19" y1="-19" x2="14" y2="-14"/>
+    </g>
+    <circle r="13" fill="url(#sol)"/>
+  </g>
+  <!-- barra de brillo -->
+  <rect x="28" y="81" width="72" height="4" rx="2" fill="#ffffff" fill-opacity="0.25"/>
+  <rect x="28" y="81" width="48" height="4" rx="2" fill="#ffffff"/>
+</svg>

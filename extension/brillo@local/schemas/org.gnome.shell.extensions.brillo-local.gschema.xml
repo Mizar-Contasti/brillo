@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="brillo">
+  <schema id="org.gnome.shell.extensions.brillo-local" path="/org/gnome/shell/extensions/brillo-local/">
+    <key name="step" type="i">
+      <range min="1" max="25"/>
+      <default>5</default>
+      <summary>Paso de la rueda y de los atajos (%)</summary>
+    </key>
+    <key name="link-levels" type="b">
+      <default>false</default>
+      <summary>Mover todos los monitores juntos</summary>
+    </key>
+    <key name="show-all-slider" type="b">
+      <default>true</default>
+      <summary>Mostrar el control «Todas las pantallas»</summary>
+    </key>
+    <key name="show-osd" type="b">
+      <default>true</default>
+      <summary>Mostrar el aviso en pantalla al usar la rueda o los atajos</summary>
+    </key>
+    <key name="monitors" type="s">
+      <default>'{}'</default>
+      <summary>Ajustes por monitor (JSON: id → {name, hidden, min, max})</summary>
+    </key>
+    <key name="known-monitors" type="s">
+      <default>'[]'</default>
+      <summary>Monitores encontrados la última vez (lo escribe la extensión para las preferencias)</summary>
+    </key>
+    <key name="schedule-enabled" type="b">
+      <default>false</default>
+      <summary>Ajustar el brillo según la hora</summary>
+    </key>
+    <key name="schedule" type="s">
+      <default>'[{"time":"07:00","level":80},{"time":"19:00","level":50},{"time":"22:00","level":30}]'</default>
+      <summary>Horario (JSON: [{time:"HH:MM", level:0-100}])</summary>
+    </key>
+    <key name="schedule-transition" type="i">
+      <range min="0" max="60"/>
+      <default>10</default>
+      <summary>Minutos que tarda el cambio por horario (0 = al momento)</summary>
+    </key>
+    <key name="brightness-up-all" type="as">
+      <default><![CDATA[['<Super><Alt>Page_Up']]]></default>
+      <summary>Subir el brillo de todas las pantallas</summary>
+    </key>
+    <key name="brightness-down-all" type="as">
+      <default><![CDATA[['<Super><Alt>Page_Down']]]></default>
+      <summary>Bajar el brillo de todas las pantallas</summary>
+    </key>
+    <key name="brightness-up-monitor" type="as">
+      <default><![CDATA[['<Shift><Super><Alt>Page_Up']]]></default>
+      <summary>Subir el brillo de la pantalla donde está el puntero</summary>
+    </key>
+    <key name="brightness-down-monitor" type="as">
+      <default><![CDATA[['<Shift><Super><Alt>Page_Down']]]></default>
+      <summary>Bajar el brillo de la pantalla donde está el puntero</summary>
+    </key>
+  </schema>
+</schemalist>

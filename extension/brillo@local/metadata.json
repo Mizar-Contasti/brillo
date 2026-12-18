@@ -1,0 +1,8 @@
+{
+  "uuid": "brillo@local",
+  "name": "Brillo",
+  "description": "Brillo de todas las pantallas desde la barra superior: un control por monitor (DDC/CI y pantalla interna), rueda del ratón, atajos de teclado y horario.",
+  "shell-version": ["48", "49", "50"],
+  "settings-schema": "org.gnome.shell.extensions.brillo-local",
+  "version": 1
+}

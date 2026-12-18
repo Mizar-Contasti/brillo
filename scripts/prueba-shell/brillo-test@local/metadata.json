@@ -1,0 +1,1 @@
+{"uuid": "brillo-test@local", "name": "Prueba de Brillo", "description": "Solo para scripts/probar-shell.sh", "shell-version": ["48","49","50"], "version": 1}

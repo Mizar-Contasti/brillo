@@ -1,0 +1,16 @@
+.brillo-indicator .system-status-icon { padding: 0 2px; }
+
+.brillo-header { padding-top: 4px; padding-bottom: 6px; spacing: 4px; }
+.brillo-title { font-weight: bold; font-size: 1.05em; }
+
+.brillo-button { margin-left: 2px; }
+.brillo-button:checked { background-color: -st-accent-color; color: -st-accent-fg-color; }
+
+.brillo-row { min-width: 300px; padding-top: 6px; padding-bottom: 6px; }
+.brillo-row-top { spacing: 8px; padding-bottom: 6px; }
+.brillo-row-icon { icon-size: 16px; }
+.brillo-row-title { font-weight: 500; }
+.brillo-row-value { font-feature-settings: "tnum"; min-width: 3.5em; text-align: right; }
+.brillo-all .brillo-row-title { font-weight: bold; }
+
+.brillo-footer { font-size: 0.9em; padding-top: 4px; }

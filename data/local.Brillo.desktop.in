@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Brillo
+GenericName=Brillo de pantallas
+Comment=Sube o baja el brillo de todos tus monitores
+Exec=gjs -m @APP@
+Icon=local.Brillo
+Terminal=false
+Categories=GNOME;GTK;Settings;HardwareSettings;
+Keywords=brillo;brightness;monitor;pantalla;luz;ddc;twinkle;
+StartupNotify=true
+StartupWMClass=local.Brillo
